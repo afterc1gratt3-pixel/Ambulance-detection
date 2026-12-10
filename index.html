@@ -70,6 +70,7 @@ button {
   color: white;
   font-weight: bold;
   cursor: pointer;
+  -webkit-appearance: none;
 }
 
 button:active { opacity: 0.7; }
@@ -115,7 +116,7 @@ button.green { background: #20b96b; }
   box-shadow: 0 0 20px #20d879;
 }
 
-/* LARGE AI ALERT */
+/* AI ALERT */
 
 .alert-box {
   width: 100%;
@@ -131,12 +132,9 @@ button.green { background: #20b96b; }
   gap: 12px;
   background: #17283d;
   border: 2px solid #526176;
-  transition: background 0.2s, border-color 0.2s;
 }
 
-.alert-icon {
-  font-size: 48px;
-}
+.alert-icon { font-size: 48px; }
 
 .alert-title {
   font-size: clamp(24px, 6vw, 42px);
@@ -213,7 +211,7 @@ button.green { background: #20b96b; }
   </div>
 </header>
 
-<!-- CAMERA PANEL -->
+<!-- CAMERA -->
 <section class="panel">
   <h2>📷 Live Camera</h2>
 
@@ -225,30 +223,35 @@ button.green { background: #20b96b; }
     </div>
   </div>
 
-  <button class="start" id="startButton">START CAMERA</button>
-  <button class="switch" id="switchButton">SWITCH CAMERA</button>
-  <button class="stop" id="stopButton">STOP CAMERA</button>
+  <button class="start" onclick="window.startCamera()">
+    START CAMERA
+  </button>
+
+  <button class="switch" onclick="window.switchCamera()">
+    SWITCH CAMERA
+  </button>
+
+  <button class="stop" onclick="window.stopCamera()">
+    STOP CAMERA
+  </button>
 
   <div class="status" id="cameraStatus">
     Camera is stopped.
   </div>
 </section>
 
-<!-- AI DETECTION PANEL -->
+<!-- AI DETECTION -->
 <section class="panel">
   <h2>🤖 AI Ambulance Detection</h2>
 
   <div class="alert-box not-detected" id="alertBox">
     <div class="alert-icon" id="alertIcon">🔍</div>
-
     <div class="alert-title" id="alertTitle">
       WAITING FOR AI
     </div>
-
     <div class="alert-subtitle" id="alertSubtitle">
       Start camera to begin detection
     </div>
-
     <div class="alert-confidence" id="alertConfidence">
       Confidence: --
     </div>
@@ -262,12 +265,12 @@ button.green { background: #20b96b; }
     Predictions: none
   </p>
 
-  <button class="simulate" id="simulateButton">
+  <button class="simulate" onclick="window.simulateDetection()">
     SIMULATE AMBULANCE DETECTION
   </button>
 </section>
 
-<!-- TRAFFIC LIGHT PANEL -->
+<!-- TRAFFIC LIGHT -->
 <section class="panel">
   <h2>🚦 Traffic Light Control</h2>
 
@@ -281,10 +284,10 @@ button.green { background: #20b96b; }
     Current signal: RED
   </p>
 
-  <button class="red" id="redButton">RED</button>
-  <button class="yellow" id="yellowButton">YELLOW</button>
-  <button class="green" id="greenButton">GREEN</button>
-  <button class="reset" id="resetButton">RESET</button>
+  <button class="red" onclick="window.setTraffic('red')">RED</button>
+  <button class="yellow" onclick="window.setTraffic('yellow')">YELLOW</button>
+  <button class="green" onclick="window.setTraffic('green')">GREEN</button>
+  <button class="reset" onclick="window.resetSystem()">RESET</button>
 </section>
 
 <!-- SYSTEM LOG -->
@@ -302,7 +305,7 @@ button.green { background: #20b96b; }
 </div>
 
 <script>
-/* ================= CONFIGURATION ================= */
+/* CONFIGURATION */
 
 const ROBOFLOW_URL =
   "https://ambulance-backend.afterc1gratt3.workers.dev/infer";
@@ -310,16 +313,16 @@ const ROBOFLOW_URL =
 const DETECTION_INTERVAL = 1500;
 const MAX_IMAGE_WIDTH = 640;
 
-/* ================= VARIABLES ================= */
+/* VARIABLES */
 
 let cameraStream = null;
 let cameraFacing = "environment";
 let detectionTimer = null;
 let isDetecting = false;
-let lastDetectionState = null;
 let cameraStarting = false;
+let lastDetectionState = null;
 
-/* ================= ELEMENTS ================= */
+/* ELEMENTS */
 
 const video = document.getElementById("cameraView");
 
@@ -347,7 +350,20 @@ const alertSubtitle =
 const alertConfidence =
   document.getElementById("alertConfidence");
 
-/* ================= SYSTEM LOG ================= */
+/* ERROR REPORTING */
+
+window.onerror = function(message, source, line) {
+  const status = document.getElementById("cameraStatus");
+
+  if (status) {
+    status.textContent =
+      "JavaScript error: " + message + " (line " + line + ")";
+  }
+
+  return false;
+};
+
+/* SYSTEM LOG */
 
 function addLog(message) {
   const log = document.getElementById("systemLog");
@@ -363,7 +379,7 @@ function addLog(message) {
   }
 }
 
-/* ================= ALERT DISPLAY ================= */
+/* ALERT DISPLAY */
 
 function showWaiting() {
   alertBox.className = "alert-box not-detected";
@@ -398,7 +414,7 @@ function showError(message) {
   alertConfidence.textContent = "Please check connection";
 }
 
-/* ================= AI DETECTION ================= */
+/* AI DETECTION */
 
 async function detectAmbulance() {
   if (
@@ -418,8 +434,11 @@ async function detectAmbulance() {
       MAX_IMAGE_WIDTH / video.videoWidth
     );
 
-    imageCanvas.width = Math.round(video.videoWidth * scale);
-    imageCanvas.height = Math.round(video.videoHeight * scale);
+    imageCanvas.width =
+      Math.round(video.videoWidth * scale);
+
+    imageCanvas.height =
+      Math.round(video.videoHeight * scale);
 
     const imageContext = imageCanvas.getContext("2d");
 
@@ -469,11 +488,4 @@ async function detectAmbulance() {
 
       if (lastDetectionState !== true) {
         addLog(
-          "🚑 Ambulance detected. Confidence: " +
-          (confidence * 100).toFixed(1) + "%"
-        );
-      }
-    } else {
-      showNotDetected();
-
-      if (last
+ 
