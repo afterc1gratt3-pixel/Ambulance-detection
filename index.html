@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +7,7 @@
 <title>Ambulance Traffic Control</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -31,15 +30,8 @@ header, .panel {
   margin-bottom: 18px;
 }
 
-h1 {
-  font-size: 25px;
-  margin: 0 0 8px;
-}
-
-h2 {
-  font-size: 18px;
-  margin-top: 0;
-}
+h1 { font-size: 25px; margin: 0 0 8px; }
+h2 { font-size: 18px; margin-top: 0; }
 
 .subtitle, .status {
   color: #a9c1df;
@@ -56,12 +48,19 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
 }
 
-video {
+video, #detectionCanvas {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+#detectionCanvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .placeholder {
@@ -80,47 +79,17 @@ button {
   cursor: pointer;
 }
 
-button:active {
-  opacity: 0.7;
-}
+button:active { opacity: 0.7; }
+.start { background: #16865c; }
+.switch { background: #2876c7; }
+.stop { background: #bd4141; }
+.simulate { background: #8b5bd1; }
+.reset { background: #53657b; }
 
-.start {
-  background: #16865c;
-}
+button.red { background: #e53935; }
+button.yellow { background: #ffc928; color: #222; }
+button.green { background: #20b96b; }
 
-.switch {
-  background: #2876c7;
-}
-
-.stop {
-  background: #bd4141;
-}
-
-.simulate {
-  background: #8b5bd1;
-}
-
-.reset {
-  background: #53657b;
-}
-
-/* TRAFFIC LIGHT BUTTON COLORS */
-button.red {
-  background: #e53935;
-  color: white;
-}
-
-button.yellow {
-  background: #ffc928;
-  color: #222222;
-}
-
-button.green {
-  background: #20b96b;
-  color: white;
-}
-
-/* TRAFFIC LIGHT DISPLAY */
 .traffic {
   display: flex;
   justify-content: center;
@@ -177,14 +146,8 @@ button.green {
 }
 
 @media(max-width: 500px) {
-  body {
-    padding: 12px;
-  }
-
-  .light {
-    width: 55px;
-    height: 55px;
-  }
+  body { padding: 12px; }
+  .light { width: 55px; height: 55px; }
 }
 </style>
 </head>
@@ -205,6 +168,8 @@ button.green {
 
   <div class="camera-box">
     <video id="cameraView" autoplay playsinline muted hidden></video>
+    <canvas id="detectionCanvas" hidden></canvas>
+
     <div class="placeholder" id="cameraPlaceholder">
       Camera preview will appear here
     </div>
@@ -241,33 +206,26 @@ button.green {
     Current signal: RED
   </p>
 
-  <button class="red" onclick="setTraffic('red')">
-    RED
-  </button>
-
-  <button class="yellow" onclick="setTraffic('yellow')">
-    YELLOW
-  </button>
-
-  <button class="green" onclick="setTraffic('green')">
-    GREEN
-  </button>
-
-  <button class="reset" onclick="resetSystem()">
-    RESET
-  </button>
+  <button class="red" onclick="setTraffic('red')">RED</button>
+  <button class="yellow" onclick="setTraffic('yellow')">YELLOW</button>
+  <button class="green" onclick="setTraffic('green')">GREEN</button>
+  <button class="reset" onclick="resetSystem()">RESET</button>
 </section>
 
 <!-- AI DETECTION PANEL -->
 <section class="panel">
-  <h2>🤖 AI Detection (brain.npj)</h2>
+  <h2>🤖 AI Detection (Roboflow)</h2>
 
   <p class="status" id="brainStatus">
-    Brain model: loading...
+    Roboflow AI: Ready
   </p>
 
   <p class="status" id="detectionStatus">
     Waiting for detection...
+  </p>
+
+  <p class="status" id="predictionDetails">
+    Predictions: none
   </p>
 
   <button class="simulate" onclick="simulateDetection()">
@@ -289,23 +247,29 @@ button.green {
 
 </div>
 
-<!-- brain.js (pinned version) -->
-<script src="https://cdn.jsdelivr.net/npm/brain.js@2.0.0-beta.23/dist/browser.js"></script>
-
 <script>
+/* ================= CONFIGURATION ================= */
+
+const ROBOFLOW_URL =
+  "https://ambulance-backend.afterc1gratt3.workers.dev/infer";
+
+const DETECTION_INTERVAL = 1500;
+const MAX_IMAGE_WIDTH = 640;
+
+/* ================= VARIABLES ================= */
+
 let cameraStream = null;
 let cameraFacing = "environment";
 let isSwitching = false;
-
-// ---- brain.npj settings ----
-let brainNet = null;
-let brainTimer = null;
-const BRAIN_FILE = "brain.npj";
-const BRAIN_SIZE = 16;        // must match training image size (16x16 = 256 inputs)
-const BRAIN_THRESHOLD = 0.8;  // score needed to trigger green
-const BRAIN_INTERVAL = 1000;  // ms between checks
+let detectionTimer = null;
+let isDetecting = false;
+let lastDetectionState = null;
 
 const video = document.getElementById("cameraView");
+const canvas = document.getElementById("detectionCanvas");
+const ctx = canvas.getContext("2d");
+
+/* ================= SYSTEM LOG ================= */
 
 function addLog(message) {
   const log = document.getElementById("systemLog");
@@ -315,95 +279,187 @@ function addLog(message) {
     "[" + time + "] " + message + "<br>" + log.innerHTML;
 }
 
-/* ================= BRAIN.NPJ ================= */
+/* ================= AI DETECTION ================= */
 
-async function loadBrain() {
-  const status = document.getElementById("brainStatus");
-
-  if (typeof brain === "undefined") {
-    brainNet = null;
-    status.textContent =
-      "Brain model: brain.js library failed to load (simulation only)";
-    addLog("brain.js library not available.");
-    return;
-  }
-
-  try {
-    const res = await fetch(BRAIN_FILE);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-
-    const json = await res.json();
-    brainNet = new brain.NeuralNetwork();
-    brainNet.fromJSON(json);
-
-    status.textContent = "Brain model: loaded (" + BRAIN_FILE + ")";
-    addLog(BRAIN_FILE + " loaded.");
-  } catch (error) {
-    brainNet = null;
-    status.textContent =
-      "Brain model: not loaded (simulation only)";
-    addLog(BRAIN_FILE + " load failed: " + error.message);
-  }
+function clearBoxes() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
-function getFrameInput() {
-  const canvas = document.createElement("canvas");
-  canvas.width = BRAIN_SIZE;
-  canvas.height = BRAIN_SIZE;
+function drawPredictions(predictions) {
+  if (!video.videoWidth || !video.videoHeight) return;
 
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0, BRAIN_SIZE, BRAIN_SIZE);
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
 
-  const data = ctx.getImageData(0, 0, BRAIN_SIZE, BRAIN_SIZE).data;
-  const input = [];
+  clearBoxes();
 
-  for (let i = 0; i < data.length; i += 4) {
-    // grayscale, normalized to 0-1
-    input.push((data[i] + data[i + 1] + data[i + 2]) / 3 / 255);
-  }
+  predictions.forEach(prediction => {
+    const x = prediction.x;
+    const y = prediction.y;
+    const width = prediction.width;
+    const height = prediction.height;
 
-  return input;
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(width) ||
+      !Number.isFinite(height)
+    ) return;
+
+    const left = x - width / 2;
+    const top = y - height / 2;
+
+    ctx.strokeStyle = "#20e879";
+    ctx.lineWidth = Math.max(3, canvas.width / 250);
+    ctx.strokeRect(left, top, width, height);
+
+    const label =
+      (prediction.class || "object") +
+      " " +
+      ((prediction.confidence || 0) * 100).toFixed(1) +
+      "%";
+
+    ctx.font = "bold 18px Arial";
+
+    const textWidth = ctx.measureText(label).width;
+
+    ctx.fillStyle = "#20e879";
+    ctx.fillRect(left, Math.max(0, top - 26), textWidth + 12, 26);
+
+    ctx.fillStyle = "#07111f";
+    ctx.fillText(label, left + 6, Math.max(18, top - 7));
+  });
 }
 
-function runBrainDetection() {
-  if (!brainNet || !cameraStream || video.readyState < 2) return;
+async function detectAmbulance() {
+  if (
+    !cameraStream ||
+    video.readyState < 2 ||
+    !video.videoWidth ||
+    isDetecting
+  ) return;
+
+  isDetecting = true;
 
   try {
-    const output = brainNet.run(getFrameInput());
+    const imageCanvas = document.createElement("canvas");
 
-    // use label "ambulance" if present, otherwise the first output value
-    const score = output.ambulance !== undefined
-      ? output.ambulance
-      : Object.values(output)[0];
+    const scale = Math.min(
+      1,
+      MAX_IMAGE_WIDTH / video.videoWidth
+    );
 
-    const detection = document.getElementById("detectionStatus");
+    imageCanvas.width = Math.round(video.videoWidth * scale);
+    imageCanvas.height = Math.round(video.videoHeight * scale);
 
-    if (score >= BRAIN_THRESHOLD) {
-      detection.textContent =
-        "🚑 Ambulance detected by brain.npj (" +
-        (score * 100).toFixed(1) + "%)";
-      setTraffic("green");
-      addLog("Brain detected ambulance: " + score.toFixed(2));
-    } else {
-      detection.textContent =
-        "Brain score: " + (score * 100).toFixed(1) + "%";
+    const imageContext = imageCanvas.getContext("2d");
+
+    imageContext.drawImage(
+      video,
+      0,
+      0,
+      imageCanvas.width,
+      imageCanvas.height
+    );
+
+    const image = imageCanvas.toDataURL("image/jpeg", 0.7)
+      .split(",")[1];
+
+    const response = await fetch(ROBOFLOW_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ image })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.error || "Roboflow request failed"
+      );
     }
+
+    const predictions = result.predictions || [];
+
+    drawPredictions(predictions);
+
+    const ambulancePredictions = predictions.filter(p =>
+      String(p.class || "").toLowerCase().includes("ambulance")
+    );
+
+    const detected = ambulancePredictions.length > 0;
+
+    const confidence = detected
+      ? Math.max(
+          ...ambulancePredictions.map(p => p.confidence || 0)
+        )
+      : 0;
+
+    const status = document.getElementById("detectionStatus");
+
+    if (detected) {
+      status.textContent =
+        "🚑 Ambulance detected! Confidence: " +
+        (confidence * 100).toFixed(1) + "%";
+
+      if (lastDetectionState !== true) {
+        addLog(
+          "Roboflow detected ambulance: " +
+          (confidence * 100).toFixed(1) + "%"
+        );
+      }
+    } else {
+      status.textContent = "No ambulance detected.";
+
+      if (lastDetectionState !== false) {
+        addLog("No ambulance detected.");
+      }
+    }
+
+    document.getElementById("predictionDetails").textContent =
+      "Predictions: " + predictions.length;
+
+    lastDetectionState = detected;
+
+    document.getElementById("brainStatus").textContent =
+      "Roboflow AI: Connected";
+
   } catch (error) {
-    addLog("Brain run error: " + error.message);
-    stopBrainLoop();
+    document.getElementById("brainStatus").textContent =
+      "Roboflow AI: Error";
+
+    document.getElementById("detectionStatus").textContent =
+      "AI error: " + error.message;
+
+    addLog("Detection error: " + error.message);
+
+    stopDetectionLoop();
+
+  } finally {
+    isDetecting = false;
   }
 }
 
-function startBrainLoop() {
-  stopBrainLoop();
-  if (!brainNet) return;
-  brainTimer = setInterval(runBrainDetection, BRAIN_INTERVAL);
+function startDetectionLoop() {
+  stopDetectionLoop();
+
+  document.getElementById("brainStatus").textContent =
+    "Roboflow AI: Connecting...";
+
+  detectionTimer = setInterval(
+    detectAmbulance,
+    DETECTION_INTERVAL
+  );
+
+  detectAmbulance();
 }
 
-function stopBrainLoop() {
-  if (brainTimer) {
-    clearInterval(brainTimer);
-    brainTimer = null;
+function stopDetectionLoop() {
+  if (detectionTimer) {
+    clearInterval(detectionTimer);
+    detectionTimer = null;
   }
 }
 
@@ -419,168 +475,5 @@ function stopCurrentStream() {
 }
 
 async function startCamera() {
-  if (!navigator.mediaDevices ||
-      !navigator.mediaDevices.getUserMedia) {
-    document.getElementById("cameraStatus").textContent =
-      "Camera is not supported. Open this website using HTTPS Safari.";
-    return;
-  }
-
-  stopBrainLoop();
-  stopCurrentStream();
-
-  document.getElementById("cameraStatus").textContent =
-    "Starting camera...";
-
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: cameraFacing }
-      },
-      audio: false
-    });
-
-    video.srcObject = cameraStream;
-    video.hidden = false;
-    document.getElementById("cameraPlaceholder").hidden = true;
-
-    await video.play();
-
-    document.getElementById("cameraStatus").textContent =
-      cameraFacing === "environment"
-        ? "Rear camera is running."
-        : "Front camera is running.";
-
-    addLog("Camera started.");
-    startBrainLoop();
-
-  } catch (error) {
-    stopCurrentStream();
-
-    document.getElementById("cameraStatus").textContent =
-      "Camera error: " + error.name + " - " + error.message;
-
-    addLog("Camera error: " + error.message);
-  }
-}
-
-async function switchCamera() {
-  if (isSwitching) return;
-
-  if (!cameraStream) {
-    document.getElementById("cameraStatus").textContent =
-      "Please start the camera first.";
-    return;
-  }
-
-  isSwitching = true;
-
-  const nextFacing =
-    cameraFacing === "environment" ? "user" : "environment";
-
-  document.getElementById("cameraStatus").textContent =
-    "Switching camera...";
-
-  stopBrainLoop();
-  stopCurrentStream();
-
-  try {
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    let newStream;
-
-    try {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { exact: nextFacing }
-        },
-        audio: false
-      });
-    } catch (error) {
-      newStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: nextFacing }
-        },
-        audio: false
-      });
-    }
-
-    cameraStream = newStream;
-    cameraFacing = nextFacing;
-
-    video.srcObject = newStream;
-    video.hidden = false;
-    document.getElementById("cameraPlaceholder").hidden = true;
-
-    await video.play();
-
-    document.getElementById("cameraStatus").textContent =
-      cameraFacing === "environment"
-        ? "Rear camera is running."
-        : "Front camera is running.";
-
-    addLog("Camera switched successfully.");
-    startBrainLoop();
-
-  } catch (error) {
-    document.getElementById("cameraStatus").textContent =
-      "Switch failed: " + error.name + " - " + error.message;
-
-    addLog("Camera switch failed: " + error.message);
-  } finally {
-    isSwitching = false;
-  }
-}
-
-function stopCamera() {
-  stopBrainLoop();
-  stopCurrentStream();
-
-  video.hidden = true;
-  document.getElementById("cameraPlaceholder").hidden = false;
-
-  document.getElementById("cameraStatus").textContent =
-    "Camera is stopped.";
-
-  addLog("Camera stopped.");
-}
-
-/* ================= TRAFFIC ================= */
-
-function setTraffic(color) {
-  document.getElementById("redLight").classList.remove("active");
-  document.getElementById("yellowLight").classList.remove("active");
-  document.getElementById("greenLight").classList.remove("active");
-
-  document.getElementById(color + "Light").classList.add("active");
-
-  document.getElementById("trafficStatus").textContent =
-    "Current signal: " + color.toUpperCase();
-
-  addLog("Traffic signal changed to " + color.toUpperCase());
-}
-
-function simulateDetection() {
-  document.getElementById("detectionStatus").textContent =
-    "🚑 Ambulance detected (SIMULATION ONLY)";
-
-  setTraffic("green");
-
-  addLog("Simulated ambulance detection.");
-}
-
-function resetSystem() {
-  setTraffic("red");
-
-  document.getElementById("detectionStatus").textContent =
-    "Waiting for detection...";
-
-  addLog("System reset.");
-}
-
-// load the model when the page opens
-loadBrain();
-</script>
-
-</body>
-</html>
+  if (
+    !navi
