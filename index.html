@@ -9,16 +9,14 @@
 <style>
 * {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 body {
-  font-family: Arial, sans-serif;
-  background: #07111f;
-  color: white;
-  min-height: 100vh;
+  margin: 0;
   padding: 20px;
+  background: #07111f;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
 }
 
 .container {
@@ -27,443 +25,294 @@ body {
 }
 
 header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 25px;
+  padding: 22px;
+  background: #101f33;
+  border: 1px solid #263b55;
+  border-radius: 15px;
+  margin-bottom: 20px;
 }
 
-.logo {
-  font-size: 22px;
-  font-weight: bold;
+h1 {
+  font-size: 25px;
+  margin: 0 0 8px;
 }
 
-.logo span {
-  color: #32d6c5;
-}
-
-.tag {
-  color: #32d6c5;
-  border: 1px solid #32d6c5;
-  border-radius: 20px;
-  padding: 8px 12px;
-  font-size: 11px;
+.subtitle {
+  color: #9db1ca;
+  font-size: 13px;
 }
 
 .panel {
-  background: #101f32;
-  border: 1px solid #20344d;
-  border-radius: 16px;
-  padding: 22px;
-  margin-bottom: 20px;
+  background: #101f33;
+  border: 1px solid #263b55;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 18px;
 }
 
 h2 {
   font-size: 18px;
-  margin-bottom: 12px;
+  margin-top: 0;
 }
 
-.subtitle {
-  color: #91a4ba;
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-
-.status {
-  background: #172a40;
-  padding: 15px;
-  border-radius: 10px;
-  color: #a9bbcf;
-  font-size: 13px;
-  margin-bottom: 16px;
-}
-
-.status.detected {
-  border: 1px solid #32d6c5;
-  color: #32d6c5;
-}
-
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 9px;
-  padding: 13px 16px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.detect-btn {
-  background: #32d6c5;
-  color: #07111f;
-}
-
-.reset-btn {
-  background: #263a52;
-  color: white;
-  margin: 3px;
-}
-
-button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* CAMERA */
-
-.camera-screen {
+.camera-box {
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #03080e;
-  border: 1px solid #263a52;
+  background: #020812;
+  border: 1px solid #34465e;
   border-radius: 12px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 15px;
 }
 
-#cameraView {
+video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.camera-placeholder {
-  color: #71849b;
-  font-size: 13px;
+.placeholder {
+  color: #8498b2;
   text-align: center;
-  line-height: 1.8;
+  padding: 15px;
 }
 
-.camera-status {
-  color: #91a4ba;
-  font-size: 12px;
-  margin-top: 14px;
-}
-
-/* DASHBOARD */
-
-.dashboard {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.traffic-area {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
-}
-
-.traffic-light {
-  background: #050b13;
-  border: 5px solid #26384c;
-  border-radius: 25px;
-  padding: 17px;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-
-.light {
-  width: 75px;
-  height: 75px;
-  border-radius: 50%;
-  opacity: 0.2;
-  border: 3px solid #ffffff22;
-}
-
-.light.red {
-  background: #ff4545;
-}
-
-.light.yellow {
-  background: #ffc247;
-}
-
-.light.green {
-  background: #29d879;
-}
-
-.light.active {
-  opacity: 1;
-}
-
-.light.red.active {
-  box-shadow: 0 0 25px #ff4545;
-}
-
-.light.yellow.active {
-  box-shadow: 0 0 25px #ffc247;
-}
-
-.light.green.active {
-  box-shadow: 0 0 25px #29d879;
-}
-
-.light-label {
-  text-align: center;
-  color: #91a4ba;
-  font-size: 12px;
-  margin-top: 12px;
-}
-
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.color-btn {
-  width: 100%;
-  background: #1b3048;
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 5px 3px 0 0;
   color: white;
-  text-align: left;
+  font-weight: bold;
+  cursor: pointer;
 }
 
-.color-btn.selected {
-  outline: 2px solid #32d6c5;
+.start {
+  background: #16865c;
 }
 
-.log {
-  background: #091522;
-  border-radius: 10px;
-  padding: 14px;
-  min-height: 100px;
-  color: #91a4ba;
-  font-size: 12px;
-  line-height: 1.8;
+.switch {
+  background: #2876c7;
+}
+
+.stop {
+  background: #bd4141;
+}
+
+.simulate {
+  background: #8b5bd1;
+}
+
+.reset {
+  background: #53657b;
+}
+
+button:active {
+  opacity: 0.75;
+}
+
+.status {
+  color: #a9c1df;
+  font-size: 13px;
+  margin-top: 12px;
   overflow-wrap: anywhere;
 }
 
-.footer {
-  text-align: center;
-  color: #60758d;
-  font-size: 11px;
-  margin-top: 25px;
+.traffic {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  padding: 20px;
+  background: #07111f;
+  border-radius: 12px;
 }
 
-@media (max-width: 650px) {
+.light {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #263344;
+  border: 3px solid #526176;
+}
+
+.red.active {
+  background: #ff3030;
+  box-shadow: 0 0 20px #ff3030;
+}
+
+.yellow.active {
+  background: #ffc928;
+  box-shadow: 0 0 20px #ffc928;
+}
+
+.green.active {
+  background: #20d879;
+  box-shadow: 0 0 20px #20d879;
+}
+
+.log {
+  background: #07111f;
+  padding: 12px;
+  border-radius: 8px;
+  min-height: 60px;
+  max-height: 180px;
+  overflow-y: auto;
+  color: #b9c9dd;
+  font-size: 13px;
+}
+
+.warning {
+  color: #f4c66a;
+  font-size: 12px;
+  margin-top: 18px;
+  text-align: center;
+}
+
+@media(max-width: 500px) {
   body {
-    padding: 14px;
+    padding: 12px;
   }
 
-  .dashboard {
-    grid-template-columns: 1fr;
+  .light {
+    width: 55px;
+    height: 55px;
   }
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
 <header>
-  <div class="logo">AMBULANCE <span>CONTROL</span></div>
-  <div class="tag">TRAFFIC MANAGEMENT SYSTEM</div>
+  <h1>🚑 Ambulance Traffic Control</h1>
+  <div class="subtitle">
+    AI Detection System | Traffic Management Dashboard
+  </div>
 </header>
 
-<!-- AI DETECTION -->
-
 <section class="panel">
-  <h2>AI Detection System</h2>
-  <p class="subtitle">
-    Ambulance recognition and traffic monitoring
-  </p>
+  <h2>📷 Live Camera</h2>
 
-  <div class="status" id="status">
-    SYSTEM READY — WAITING FOR DETECTION
+  <div class="camera-box">
+    <video id="cameraView" autoplay playsinline muted hidden></video>
+    <div class="placeholder" id="cameraPlaceholder">
+      Camera preview will appear here
+    </div>
   </div>
 
-  <button class="detect-btn" onclick="detectAmbulance()">
-    SIMULATE AI DETECTION
+  <button class="start" onclick="startCamera()">
+    START CAMERA
   </button>
 
-  <button class="reset-btn" onclick="resetSystem()">
+  <button class="switch" onclick="switchCamera()">
+    SWITCH CAMERA
+  </button>
+
+  <button class="stop" onclick="stopCamera()">
+    STOP CAMERA
+  </button>
+
+  <div class="status" id="cameraStatus">
+    Camera is stopped.
+  </div>
+</section>
+
+<section class="panel">
+  <h2>🚦 Traffic Light Control</h2>
+
+  <div class="traffic">
+    <div class="light red active" id="redLight"></div>
+    <div class="light yellow" id="yellowLight"></div>
+    <div class="light green" id="greenLight"></div>
+  </div>
+
+  <p class="status" id="trafficStatus">
+    Current signal: RED
+  </p>
+
+  <button class="start" onclick="setTraffic('red')">
+    RED
+  </button>
+
+  <button class="simulate" onclick="setTraffic('yellow')">
+    YELLOW
+  </button>
+
+  <button class="switch" onclick="setTraffic('green')">
+    GREEN
+  </button>
+
+  <button class="reset" onclick="resetSystem()">
     RESET
   </button>
 </section>
 
-<!-- CAMERA -->
-
 <section class="panel">
-  <h2>Live Camera</h2>
-  <p class="subtitle">
-    iPad Camera Monitoring
+  <h2>🤖 AI Detection Simulation</h2>
+
+  <p class="status" id="detectionStatus">
+    Waiting for detection...
   </p>
 
-  <div class="camera-screen">
-
-    <video id="cameraView"
-      autoplay
-      playsinline
-      muted
-      hidden>
-    </video>
-
-    <div class="camera-placeholder" id="cameraPlaceholder">
-      CAMERA OFF<br>
-      Press START CAMERA to begin
-    </div>
-
-  </div>
-
-  <button class="detect-btn" onclick="startCamera()">
-    START CAMERA
+  <button class="simulate" onclick="simulateDetection()">
+    SIMULATE AMBULANCE DETECTION
   </button>
-
-  <button class="reset-btn" onclick="switchCamera()">
-    SWITCH CAMERA
-  </button>
-
-  <button class="reset-btn" onclick="stopCamera()">
-    STOP CAMERA
-  </button>
-
-  <p class="camera-status" id="cameraStatus">
-    Camera is currently off.
-  </p>
-</section>
-
-<!-- TRAFFIC CONTROL -->
-
-<div class="dashboard">
-
-<section class="panel">
-  <h2>Traffic Light</h2>
-  <p class="subtitle">Current traffic signal</p>
-
-  <div class="traffic-area">
-    <div>
-
-      <div class="traffic-light">
-
-        <button class="light red active"
-          id="redLight"
-          onclick="changeLight('red')"
-          aria-label="Red light">
-        </button>
-
-        <button class="light yellow"
-          id="yellowLight"
-          onclick="changeLight('yellow')"
-          aria-label="Yellow light">
-        </button>
-
-        <button class="light green"
-          id="greenLight"
-          onclick="changeLight('green')"
-          aria-label="Green light">
-        </button>
-
-      </div>
-
-      <p class="light-label" id="lightLabel">
-        CURRENT SIGNAL: RED
-      </p>
-
-    </div>
-  </div>
 </section>
 
 <section class="panel">
-  <h2>Signal Control Panel</h2>
-  <p class="subtitle">
-    Select a traffic signal
-  </p>
-
-  <div class="controls">
-
-    <button class="color-btn"
-      id="redBtn"
-      onclick="changeLight('red')"
-      disabled>
-      RED SIGNAL
-    </button>
-
-    <button class="color-btn"
-      id="yellowBtn"
-      onclick="changeLight('yellow')"
-      disabled>
-      YELLOW SIGNAL
-    </button>
-
-    <button class="color-btn"
-      id="greenBtn"
-      onclick="changeLight('green')"
-      disabled>
-      GREEN SIGNAL
-    </button>
-
+  <h2>📋 System Log</h2>
+  <div class="log" id="systemLog">
+    System initialized.
   </div>
 </section>
 
-</div>
-
-<!-- SYSTEM LOG -->
-
-<section class="panel">
-  <h2>System Log</h2>
-
-  <div class="log" id="log">
-    System initialized.<br>
-    Waiting for ambulance detection...
-  </div>
-</section>
-
-<div class="footer">
+<div class="warning">
   EDUCATIONAL PROTOTYPE — NOT CONNECTED TO REAL TRAFFIC SIGNALS
 </div>
 
 </div>
 
 <script>
-
-// SYSTEM VARIABLES
-
-let detected = false;
 let cameraStream = null;
 let cameraFacing = "environment";
+let isSwitching = false;
 
-
-// SYSTEM LOG
+const video = document.getElementById("cameraView");
 
 function addLog(message) {
-  const log = document.getElementById("log");
+  const log = document.getElementById("systemLog");
   const time = new Date().toLocaleTimeString();
 
   log.innerHTML =
-    `[${time}] ${message}<br>` + log.innerHTML;
+    "[" + time + "] " + message + "<br>" + log.innerHTML;
 }
 
+function stopCurrentStream() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
 
-// START CAMERA
+  video.srcObject = null;
+}
 
 async function startCamera() {
-
-  const video = document.getElementById("cameraView");
-  const status = document.getElementById("cameraStatus");
-  const placeholder = document.getElementById("cameraPlaceholder");
-
   if (!navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia) {
-    status.textContent =
-      "Camera is not supported. Please use Safari with HTTPS.";
+    document.getElementById("cameraStatus").textContent =
+      "Camera is not supported. Open the website using HTTPS Safari.";
     return;
   }
 
+  stopCurrentStream();
+
+  document.getElementById("cameraStatus").textContent =
+    "Starting camera...";
+
   try {
-
-    status.textContent = "Requesting camera permission...";
-
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-    }
-
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: cameraFacing }
@@ -473,11 +322,12 @@ async function startCamera() {
 
     video.srcObject = cameraStream;
     video.hidden = false;
-    placeholder.hidden = true;
+
+    document.getElementById("cameraPlaceholder").hidden = true;
 
     await video.play();
 
-    status.textContent =
+    document.getElementById("cameraStatus").textContent =
       cameraFacing === "environment"
         ? "Rear camera is running."
         : "Front camera is running.";
@@ -485,53 +335,66 @@ async function startCamera() {
     addLog("Camera started.");
 
   } catch (error) {
+    stopCurrentStream();
 
-    status.textContent =
-      "Camera error: " + error.message;
+    document.getElementById("cameraStatus").textContent =
+      "Camera error: " + error.name + " - " + error.message;
 
-    addLog("Camera failed: " + error.message);
+    addLog("Camera error: " + error.message);
   }
 }
 
-
-// SWITCH CAMERA
-
-
 async function switchCamera() {
-
-  const status = document.getElementById("cameraStatus");
+  if (isSwitching) return;
 
   if (!cameraStream) {
-    status.textContent = "Please start the camera first.";
+    document.getElementById("cameraStatus").textContent =
+      "Please start the camera first.";
     return;
   }
+
+  isSwitching = true;
 
   const nextFacing =
     cameraFacing === "environment" ? "user" : "environment";
 
-  status.textContent = "Switching camera...";
+  document.getElementById("cameraStatus").textContent =
+    "Switching camera...";
 
-  const oldStream = cameraStream;
-  cameraStream = null;
-
-  oldStream.getTracks().forEach(track => track.stop());
+  stopCurrentStream();
 
   try {
-    const newStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { exact: nextFacing }
-      },
-      audio: false
-    });
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    let newStream;
+
+    try {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { exact: nextFacing }
+        },
+        audio: false
+      });
+    } catch (firstError) {
+      newStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: nextFacing }
+        },
+        audio: false
+      });
+    }
 
     cameraStream = newStream;
     cameraFacing = nextFacing;
 
-    const video = document.getElementById("cameraView");
     video.srcObject = newStream;
+    video.hidden = false;
+
+    document.getElementById("cameraPlaceholder").hidden = true;
+
     await video.play();
 
-    status.textContent =
+    document.getElementById("cameraStatus").textContent =
       cameraFacing === "environment"
         ? "Rear camera is running."
         : "Front camera is running.";
@@ -539,89 +402,58 @@ async function switchCamera() {
     addLog("Camera switched successfully.");
 
   } catch (error) {
-    status.textContent = "Switch failed: " + error.message;
+    document.getElementById("cameraStatus").textContent =
+      "Switch failed: " + error.name + " - " + error.message;
+
     addLog("Camera switch failed: " + error.message);
+  } finally {
+    isSwitching = false;
   }
 }
 
-
-// STOP CAMERA
-
 function stopCamera() {
+  stopCurrentStream();
 
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-  }
-
-  const video = document.getElementById("cameraView");
-
-  video.srcObject = null;
   video.hidden = true;
-
   document.getElementById("cameraPlaceholder").hidden = false;
 
   document.getElementById("cameraStatus").textContent =
-    "Camera is currently off.";
+    "Camera is stopped.";
 
   addLog("Camera stopped.");
 }
 
+function setTraffic(color) {
+  document.getElementById("redLight").classList.remove("active");
+  document.getElementById("yellowLight").classList.remove("active");
+  document.getElementById("greenLight").classList.remove("active");
 
-// SIMULATE AI DETECTION
+  document.getElementById(color + "Light").classList.add("active");
 
-function detectAmbulance() {
-
-  detected = true;
-
-  document.getElementById("status").textContent =
-    "AMBULANCE DETECTED — SIGNAL CONTROL ENABLED";
-
-  document.getElementById("status")
-    .classList.add("detected");
-
-  ["red", "yellow", "green"].forEach(color => {
-    document.getElementById(color + "Btn").disabled = false;
-    document.getElementById(color + "Light").disabled = false;
-  });
-
-  addLog("Ambulance detected by simulation.");
-  addLog("Signal control enabled.");
-}
-
-
-// CHANGE TRAFFIC LIGHT
-
-function changeLight(color) {
-
-  if (!detected) {
-    addLog("Please simulate detection first.");
-    return;
-  }
-
-  ["red", "yellow", "green"].forEach(name => {
-
-    document.getElementById(name + "Light")
-      .classList.toggle("active", name === color);
-
-    document.getElementById(name + "Btn")
-      .classList.toggle("selected", name === color);
-
-  });
-
-  document.getElementById("lightLabel").textContent =
-    "CURRENT SIGNAL: " + color.toUpperCase();
+  document.getElementById("trafficStatus").textContent =
+    "Current signal: " + color.toUpperCase();
 
   addLog("Traffic signal changed to " + color.toUpperCase());
 }
 
+function simulateDetection() {
+  document.getElementById("detectionStatus").textContent =
+    "🚑 Ambulance detected (SIMULATION ONLY)";
 
-// RESET SYSTEM
+  setTraffic("green");
+
+  addLog("Simulated ambulance detection.");
+}
 
 function resetSystem() {
+  setTraffic("red");
 
-  detected = false;
+  document.getElementById("detectionStatus").textContent =
+    "Waiting for detection...";
 
-  ["red", "yellow", "green"].forEach(color => {
+  addLog("System reset.");
+}
+</script>
 
-    docu
+</body>
+</html>
