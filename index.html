@@ -48,19 +48,12 @@ h2 { font-size: 18px; margin-top: 0; }
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
 }
 
-video, #detectionCanvas {
+video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-#detectionCanvas {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
 }
 
 .placeholder {
@@ -122,6 +115,63 @@ button.green { background: #20b96b; }
   box-shadow: 0 0 20px #20d879;
 }
 
+/* LARGE AI ALERT */
+
+.alert-box {
+  width: 100%;
+  min-height: 190px;
+  border-radius: 16px;
+  padding: 25px 15px;
+  margin: 18px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  background: #17283d;
+  border: 2px solid #526176;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.alert-icon {
+  font-size: 48px;
+}
+
+.alert-title {
+  font-size: clamp(24px, 6vw, 42px);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.alert-subtitle {
+  font-size: clamp(15px, 3.5vw, 21px);
+  font-weight: bold;
+}
+
+.alert-confidence {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.alert-box.detected {
+  background: #123d32;
+  border-color: #20e879;
+  color: #4ade80;
+}
+
+.alert-box.not-detected {
+  background: #17283d;
+  border-color: #526176;
+  color: #b9c9dd;
+}
+
+.alert-box.error {
+  background: #401d25;
+  border-color: #e45b65;
+  color: #ff9a9f;
+}
+
 .log {
   background: #07111f;
   padding: 12px;
@@ -148,6 +198,7 @@ button.green { background: #20b96b; }
 @media(max-width: 500px) {
   body { padding: 12px; }
   .light { width: 55px; height: 55px; }
+  .alert-box { min-height: 165px; }
 }
 </style>
 </head>
@@ -168,28 +219,52 @@ button.green { background: #20b96b; }
 
   <div class="camera-box">
     <video id="cameraView" autoplay playsinline muted hidden></video>
-    <canvas id="detectionCanvas" hidden></canvas>
 
     <div class="placeholder" id="cameraPlaceholder">
       Camera preview will appear here
     </div>
   </div>
 
-  <button class="start" onclick="startCamera()">
-    START CAMERA
-  </button>
-
-  <button class="switch" onclick="switchCamera()">
-    SWITCH CAMERA
-  </button>
-
-  <button class="stop" onclick="stopCamera()">
-    STOP CAMERA
-  </button>
+  <button class="start" id="startButton">START CAMERA</button>
+  <button class="switch" id="switchButton">SWITCH CAMERA</button>
+  <button class="stop" id="stopButton">STOP CAMERA</button>
 
   <div class="status" id="cameraStatus">
     Camera is stopped.
   </div>
+</section>
+
+<!-- AI DETECTION PANEL -->
+<section class="panel">
+  <h2>🤖 AI Ambulance Detection</h2>
+
+  <div class="alert-box not-detected" id="alertBox">
+    <div class="alert-icon" id="alertIcon">🔍</div>
+
+    <div class="alert-title" id="alertTitle">
+      WAITING FOR AI
+    </div>
+
+    <div class="alert-subtitle" id="alertSubtitle">
+      Start camera to begin detection
+    </div>
+
+    <div class="alert-confidence" id="alertConfidence">
+      Confidence: --
+    </div>
+  </div>
+
+  <p class="status" id="brainStatus">
+    Roboflow AI: Ready
+  </p>
+
+  <p class="status" id="predictionDetails">
+    Predictions: none
+  </p>
+
+  <button class="simulate" id="simulateButton">
+    SIMULATE AMBULANCE DETECTION
+  </button>
 </section>
 
 <!-- TRAFFIC LIGHT PANEL -->
@@ -206,31 +281,10 @@ button.green { background: #20b96b; }
     Current signal: RED
   </p>
 
-  <button class="red" onclick="setTraffic('red')">RED</button>
-  <button class="yellow" onclick="setTraffic('yellow')">YELLOW</button>
-  <button class="green" onclick="setTraffic('green')">GREEN</button>
-  <button class="reset" onclick="resetSystem()">RESET</button>
-</section>
-
-<!-- AI DETECTION PANEL -->
-<section class="panel">
-  <h2>🤖 AI Detection (Roboflow)</h2>
-
-  <p class="status" id="brainStatus">
-    Roboflow AI: Ready
-  </p>
-
-  <p class="status" id="detectionStatus">
-    Waiting for detection...
-  </p>
-
-  <p class="status" id="predictionDetails">
-    Predictions: none
-  </p>
-
-  <button class="simulate" onclick="simulateDetection()">
-    SIMULATE AMBULANCE DETECTION
-  </button>
+  <button class="red" id="redButton">RED</button>
+  <button class="yellow" id="yellowButton">YELLOW</button>
+  <button class="green" id="greenButton">GREEN</button>
+  <button class="reset" id="resetButton">RESET</button>
 </section>
 
 <!-- SYSTEM LOG -->
@@ -260,14 +314,38 @@ const MAX_IMAGE_WIDTH = 640;
 
 let cameraStream = null;
 let cameraFacing = "environment";
-let isSwitching = false;
 let detectionTimer = null;
 let isDetecting = false;
 let lastDetectionState = null;
+let cameraStarting = false;
+
+/* ================= ELEMENTS ================= */
 
 const video = document.getElementById("cameraView");
-const canvas = document.getElementById("detectionCanvas");
-const ctx = canvas.getContext("2d");
+
+const cameraPlaceholder =
+  document.getElementById("cameraPlaceholder");
+
+const cameraStatus =
+  document.getElementById("cameraStatus");
+
+const brainStatus =
+  document.getElementById("brainStatus");
+
+const alertBox =
+  document.getElementById("alertBox");
+
+const alertIcon =
+  document.getElementById("alertIcon");
+
+const alertTitle =
+  document.getElementById("alertTitle");
+
+const alertSubtitle =
+  document.getElementById("alertSubtitle");
+
+const alertConfidence =
+  document.getElementById("alertConfidence");
 
 /* ================= SYSTEM LOG ================= */
 
@@ -275,61 +353,52 @@ function addLog(message) {
   const log = document.getElementById("systemLog");
   const time = new Date().toLocaleTimeString();
 
-  log.innerHTML =
-    "[" + time + "] " + message + "<br>" + log.innerHTML;
+  const entry = document.createElement("div");
+  entry.textContent = "[" + time + "] " + message;
+
+  log.prepend(entry);
+
+  while (log.children.length > 50) {
+    log.lastElementChild.remove();
+  }
+}
+
+/* ================= ALERT DISPLAY ================= */
+
+function showWaiting() {
+  alertBox.className = "alert-box not-detected";
+  alertIcon.textContent = "🔍";
+  alertTitle.textContent = "WAITING FOR AI";
+  alertSubtitle.textContent = "Waiting for detection...";
+  alertConfidence.textContent = "Confidence: --";
+}
+
+function showDetected(confidence) {
+  alertBox.className = "alert-box detected";
+  alertIcon.textContent = "🚑";
+  alertTitle.textContent = "AMBULANCE DETECTED!";
+  alertSubtitle.textContent = "พบรถพยาบาล";
+  alertConfidence.textContent =
+    "CONFIDENCE: " + (confidence * 100).toFixed(1) + "%";
+}
+
+function showNotDetected() {
+  alertBox.className = "alert-box not-detected";
+  alertIcon.textContent = "🔍";
+  alertTitle.textContent = "NO AMBULANCE";
+  alertSubtitle.textContent = "ไม่พบรถพยาบาล";
+  alertConfidence.textContent = "Confidence: 0%";
+}
+
+function showError(message) {
+  alertBox.className = "alert-box error";
+  alertIcon.textContent = "⚠️";
+  alertTitle.textContent = "AI ERROR";
+  alertSubtitle.textContent = message;
+  alertConfidence.textContent = "Please check connection";
 }
 
 /* ================= AI DETECTION ================= */
-
-function clearBoxes() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-}
-
-function drawPredictions(predictions) {
-  if (!video.videoWidth || !video.videoHeight) return;
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  clearBoxes();
-
-  predictions.forEach(prediction => {
-    const x = prediction.x;
-    const y = prediction.y;
-    const width = prediction.width;
-    const height = prediction.height;
-
-    if (
-      !Number.isFinite(x) ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(width) ||
-      !Number.isFinite(height)
-    ) return;
-
-    const left = x - width / 2;
-    const top = y - height / 2;
-
-    ctx.strokeStyle = "#20e879";
-    ctx.lineWidth = Math.max(3, canvas.width / 250);
-    ctx.strokeRect(left, top, width, height);
-
-    const label =
-      (prediction.class || "object") +
-      " " +
-      ((prediction.confidence || 0) * 100).toFixed(1) +
-      "%";
-
-    ctx.font = "bold 18px Arial";
-
-    const textWidth = ctx.measureText(label).width;
-
-    ctx.fillStyle = "#20e879";
-    ctx.fillRect(left, Math.max(0, top - 26), textWidth + 12, 26);
-
-    ctx.fillStyle = "#07111f";
-    ctx.fillText(label, left + 6, Math.max(18, top - 7));
-  });
-}
 
 async function detectAmbulance() {
   if (
@@ -383,8 +452,6 @@ async function detectAmbulance() {
 
     const predictions = result.predictions || [];
 
-    drawPredictions(predictions);
-
     const ambulancePredictions = predictions.filter(p =>
       String(p.class || "").toLowerCase().includes("ambulance")
     );
@@ -397,83 +464,16 @@ async function detectAmbulance() {
         )
       : 0;
 
-    const status = document.getElementById("detectionStatus");
-
     if (detected) {
-      status.textContent =
-        "🚑 Ambulance detected! Confidence: " +
-        (confidence * 100).toFixed(1) + "%";
+      showDetected(confidence);
 
       if (lastDetectionState !== true) {
         addLog(
-          "Roboflow detected ambulance: " +
+          "🚑 Ambulance detected. Confidence: " +
           (confidence * 100).toFixed(1) + "%"
         );
       }
     } else {
-      status.textContent = "No ambulance detected.";
+      showNotDetected();
 
-      if (lastDetectionState !== false) {
-        addLog("No ambulance detected.");
-      }
-    }
-
-    document.getElementById("predictionDetails").textContent =
-      "Predictions: " + predictions.length;
-
-    lastDetectionState = detected;
-
-    document.getElementById("brainStatus").textContent =
-      "Roboflow AI: Connected";
-
-  } catch (error) {
-    document.getElementById("brainStatus").textContent =
-      "Roboflow AI: Error";
-
-    document.getElementById("detectionStatus").textContent =
-      "AI error: " + error.message;
-
-    addLog("Detection error: " + error.message);
-
-    stopDetectionLoop();
-
-  } finally {
-    isDetecting = false;
-  }
-}
-
-function startDetectionLoop() {
-  stopDetectionLoop();
-
-  document.getElementById("brainStatus").textContent =
-    "Roboflow AI: Connecting...";
-
-  detectionTimer = setInterval(
-    detectAmbulance,
-    DETECTION_INTERVAL
-  );
-
-  detectAmbulance();
-}
-
-function stopDetectionLoop() {
-  if (detectionTimer) {
-    clearInterval(detectionTimer);
-    detectionTimer = null;
-  }
-}
-
-/* ================= CAMERA ================= */
-
-function stopCurrentStream() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-  }
-
-  video.srcObject = null;
-}
-
-async function startCamera() {
-  if (
-    !navi
+      if (last
