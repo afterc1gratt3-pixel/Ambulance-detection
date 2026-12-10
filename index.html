@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -259,9 +258,13 @@ button.green {
   </button>
 </section>
 
-<!-- AI SIMULATION PANEL -->
+<!-- AI DETECTION PANEL -->
 <section class="panel">
-  <h2>🤖 AI Detection Simulation</h2>
+  <h2>🤖 AI Detection (brain.npj)</h2>
+
+  <p class="status" id="brainStatus">
+    Brain model: loading...
+  </p>
 
   <p class="status" id="detectionStatus">
     Waiting for detection...
@@ -286,10 +289,21 @@ button.green {
 
 </div>
 
+<!-- brain.js (pinned version) -->
+<script src="https://cdn.jsdelivr.net/npm/brain.js@2.0.0-beta.23/dist/browser.js"></script>
+
 <script>
 let cameraStream = null;
 let cameraFacing = "environment";
 let isSwitching = false;
+
+// ---- brain.npj settings ----
+let brainNet = null;
+let brainTimer = null;
+const BRAIN_FILE = "brain.npj";
+const BRAIN_SIZE = 16;        // must match training image size (16x16 = 256 inputs)
+const BRAIN_THRESHOLD = 0.8;  // score needed to trigger green
+const BRAIN_INTERVAL = 1000;  // ms between checks
 
 const video = document.getElementById("cameraView");
 
@@ -300,6 +314,100 @@ function addLog(message) {
   log.innerHTML =
     "[" + time + "] " + message + "<br>" + log.innerHTML;
 }
+
+/* ================= BRAIN.NPJ ================= */
+
+async function loadBrain() {
+  const status = document.getElementById("brainStatus");
+
+  if (typeof brain === "undefined") {
+    brainNet = null;
+    status.textContent =
+      "Brain model: brain.js library failed to load (simulation only)";
+    addLog("brain.js library not available.");
+    return;
+  }
+
+  try {
+    const res = await fetch(BRAIN_FILE);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    const json = await res.json();
+    brainNet = new brain.NeuralNetwork();
+    brainNet.fromJSON(json);
+
+    status.textContent = "Brain model: loaded (" + BRAIN_FILE + ")";
+    addLog(BRAIN_FILE + " loaded.");
+  } catch (error) {
+    brainNet = null;
+    status.textContent =
+      "Brain model: not loaded (simulation only)";
+    addLog(BRAIN_FILE + " load failed: " + error.message);
+  }
+}
+
+function getFrameInput() {
+  const canvas = document.createElement("canvas");
+  canvas.width = BRAIN_SIZE;
+  canvas.height = BRAIN_SIZE;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0, BRAIN_SIZE, BRAIN_SIZE);
+
+  const data = ctx.getImageData(0, 0, BRAIN_SIZE, BRAIN_SIZE).data;
+  const input = [];
+
+  for (let i = 0; i < data.length; i += 4) {
+    // grayscale, normalized to 0-1
+    input.push((data[i] + data[i + 1] + data[i + 2]) / 3 / 255);
+  }
+
+  return input;
+}
+
+function runBrainDetection() {
+  if (!brainNet || !cameraStream || video.readyState < 2) return;
+
+  try {
+    const output = brainNet.run(getFrameInput());
+
+    // use label "ambulance" if present, otherwise the first output value
+    const score = output.ambulance !== undefined
+      ? output.ambulance
+      : Object.values(output)[0];
+
+    const detection = document.getElementById("detectionStatus");
+
+    if (score >= BRAIN_THRESHOLD) {
+      detection.textContent =
+        "🚑 Ambulance detected by brain.npj (" +
+        (score * 100).toFixed(1) + "%)";
+      setTraffic("green");
+      addLog("Brain detected ambulance: " + score.toFixed(2));
+    } else {
+      detection.textContent =
+        "Brain score: " + (score * 100).toFixed(1) + "%";
+    }
+  } catch (error) {
+    addLog("Brain run error: " + error.message);
+    stopBrainLoop();
+  }
+}
+
+function startBrainLoop() {
+  stopBrainLoop();
+  if (!brainNet) return;
+  brainTimer = setInterval(runBrainDetection, BRAIN_INTERVAL);
+}
+
+function stopBrainLoop() {
+  if (brainTimer) {
+    clearInterval(brainTimer);
+    brainTimer = null;
+  }
+}
+
+/* ================= CAMERA ================= */
 
 function stopCurrentStream() {
   if (cameraStream) {
@@ -318,6 +426,7 @@ async function startCamera() {
     return;
   }
 
+  stopBrainLoop();
   stopCurrentStream();
 
   document.getElementById("cameraStatus").textContent =
@@ -343,6 +452,7 @@ async function startCamera() {
         : "Front camera is running.";
 
     addLog("Camera started.");
+    startBrainLoop();
 
   } catch (error) {
     stopCurrentStream();
@@ -371,6 +481,7 @@ async function switchCamera() {
   document.getElementById("cameraStatus").textContent =
     "Switching camera...";
 
+  stopBrainLoop();
   stopCurrentStream();
 
   try {
@@ -409,6 +520,7 @@ async function switchCamera() {
         : "Front camera is running.";
 
     addLog("Camera switched successfully.");
+    startBrainLoop();
 
   } catch (error) {
     document.getElementById("cameraStatus").textContent =
@@ -421,6 +533,7 @@ async function switchCamera() {
 }
 
 function stopCamera() {
+  stopBrainLoop();
   stopCurrentStream();
 
   video.hidden = true;
@@ -431,6 +544,8 @@ function stopCamera() {
 
   addLog("Camera stopped.");
 }
+
+/* ================= TRAFFIC ================= */
 
 function setTraffic(color) {
   document.getElementById("redLight").classList.remove("active");
@@ -462,6 +577,9 @@ function resetSystem() {
 
   addLog("System reset.");
 }
+
+// load the model when the page opens
+loadBrain();
 </script>
 
 </body>
