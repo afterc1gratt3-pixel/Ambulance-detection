@@ -102,7 +102,7 @@ button {
 .reset-btn {
   background: #263a52;
   color: white;
-  margin-left: 6px;
+  margin: 3px;
 }
 
 button:disabled {
@@ -135,6 +135,7 @@ button:disabled {
   color: #71849b;
   font-size: 13px;
   text-align: center;
+  line-height: 1.8;
 }
 
 .camera-status {
@@ -292,10 +293,11 @@ button:disabled {
 <section class="panel">
   <h2>Live Camera</h2>
   <p class="subtitle">
-    iPad Rear Camera Monitoring
+    iPad Camera Monitoring
   </p>
 
   <div class="camera-screen">
+
     <video id="cameraView"
       autoplay
       playsinline
@@ -307,10 +309,15 @@ button:disabled {
       CAMERA OFF<br>
       Press START CAMERA to begin
     </div>
+
   </div>
 
   <button class="detect-btn" onclick="startCamera()">
     START CAMERA
+  </button>
+
+  <button class="reset-btn" onclick="switchCamera()">
+    SWITCH CAMERA
   </button>
 
   <button class="reset-btn" onclick="stopCamera()">
@@ -332,6 +339,7 @@ button:disabled {
 
   <div class="traffic-area">
     <div>
+
       <div class="traffic-light">
 
         <button class="light red active"
@@ -357,6 +365,7 @@ button:disabled {
       <p class="light-label" id="lightLabel">
         CURRENT SIGNAL: RED
       </p>
+
     </div>
   </div>
 </section>
@@ -418,6 +427,7 @@ button:disabled {
 
 let detected = false;
 let cameraStream = null;
+let cameraFacing = "environment";
 
 
 // SYSTEM LOG
@@ -431,7 +441,7 @@ function addLog(message) {
 }
 
 
-// CAMERA START
+// START CAMERA
 
 async function startCamera() {
 
@@ -450,9 +460,13 @@ async function startCamera() {
 
     status.textContent = "Requesting camera permission...";
 
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+    }
+
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: { ideal: "environment" }
+        facingMode: { ideal: cameraFacing }
       },
       audio: false
     });
@@ -463,8 +477,12 @@ async function startCamera() {
 
     await video.play();
 
-    status.textContent = "Camera is running.";
-    addLog("iPad camera started.");
+    status.textContent =
+      cameraFacing === "environment"
+        ? "Rear camera is running."
+        : "Front camera is running.";
+
+    addLog("Camera started.");
 
   } catch (error) {
 
@@ -476,7 +494,26 @@ async function startCamera() {
 }
 
 
-// CAMERA STOP
+// SWITCH CAMERA
+
+async function switchCamera() {
+
+  if (!cameraStream) {
+    document.getElementById("cameraStatus").textContent =
+      "Please start the camera first.";
+    return;
+  }
+
+  cameraFacing =
+    cameraFacing === "environment"
+      ? "user"
+      : "environment";
+
+  await startCamera();
+}
+
+
+// STOP CAMERA
 
 function stopCamera() {
 
@@ -555,30 +592,4 @@ function resetSystem() {
 
   ["red", "yellow", "green"].forEach(color => {
 
-    document.getElementById(color + "Btn").disabled = true;
-    document.getElementById(color + "Light").disabled = true;
-
-    document.getElementById(color + "Light")
-      .classList.toggle("active", color === "red");
-
-    document.getElementById(color + "Btn")
-      .classList.remove("selected");
-
-  });
-
-  document.getElementById("status").textContent =
-    "SYSTEM READY — WAITING FOR DETECTION";
-
-  document.getElementById("status")
-    .classList.remove("detected");
-
-  document.getElementById("lightLabel").textContent =
-    "CURRENT SIGNAL: RED";
-
-  addLog("System reset.");
-}
-
-</script>
-
-</body>
-</html>
+    docu
