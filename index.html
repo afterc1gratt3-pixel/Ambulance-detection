@@ -496,20 +496,52 @@ async function startCamera() {
 
 // SWITCH CAMERA
 
+
 async function switchCamera() {
 
+  const status = document.getElementById("cameraStatus");
+
   if (!cameraStream) {
-    document.getElementById("cameraStatus").textContent =
-      "Please start the camera first.";
+    status.textContent = "Please start the camera first.";
     return;
   }
 
-  cameraFacing =
-    cameraFacing === "environment"
-      ? "user"
-      : "environment";
+  const nextFacing =
+    cameraFacing === "environment" ? "user" : "environment";
 
-  await startCamera();
+  status.textContent = "Switching camera...";
+
+  const oldStream = cameraStream;
+  cameraStream = null;
+
+  oldStream.getTracks().forEach(track => track.stop());
+
+  try {
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { exact: nextFacing }
+      },
+      audio: false
+    });
+
+    cameraStream = newStream;
+    cameraFacing = nextFacing;
+
+    const video = document.getElementById("cameraView");
+    video.srcObject = newStream;
+    await video.play();
+
+    status.textContent =
+      cameraFacing === "environment"
+        ? "Rear camera is running."
+        : "Front camera is running.";
+
+    addLog("Camera switched successfully.");
+
+  } catch (error) {
+    status.textContent = "Switch failed: " + error.message;
+    addLog("Camera switch failed: " + error.message);
+  }
 }
 
 
