@@ -15,7 +15,7 @@ body {
   margin: 0;
   padding: 20px;
   background: #07111f;
-  color: #ffffff;
+  color: white;
   font-family: Arial, sans-serif;
 }
 
@@ -24,25 +24,7 @@ body {
   margin: auto;
 }
 
-header {
-  padding: 22px;
-  background: #101f33;
-  border: 1px solid #263b55;
-  border-radius: 15px;
-  margin-bottom: 20px;
-}
-
-h1 {
-  font-size: 25px;
-  margin: 0 0 8px;
-}
-
-.subtitle {
-  color: #9db1ca;
-  font-size: 13px;
-}
-
-.panel {
+header, .panel {
   background: #101f33;
   border: 1px solid #263b55;
   border-radius: 15px;
@@ -50,9 +32,19 @@ h1 {
   margin-bottom: 18px;
 }
 
+h1 {
+  font-size: 25px;
+  margin: 0 0 8px;
+}
+
 h2 {
   font-size: 18px;
   margin-top: 0;
+}
+
+.subtitle, .status {
+  color: #a9c1df;
+  font-size: 13px;
 }
 
 .camera-box {
@@ -89,6 +81,10 @@ button {
   cursor: pointer;
 }
 
+button:active {
+  opacity: 0.7;
+}
+
 .start {
   background: #16865c;
 }
@@ -109,17 +105,23 @@ button {
   background: #53657b;
 }
 
-button:active {
-  opacity: 0.75;
+/* TRAFFIC LIGHT BUTTON COLORS */
+button.red {
+  background: #e53935;
+  color: white;
 }
 
-.status {
-  color: #a9c1df;
-  font-size: 13px;
-  margin-top: 12px;
-  overflow-wrap: anywhere;
+button.yellow {
+  background: #ffc928;
+  color: #222222;
 }
 
+button.green {
+  background: #20b96b;
+  color: white;
+}
+
+/* TRAFFIC LIGHT DISPLAY */
 .traffic {
   display: flex;
   justify-content: center;
@@ -137,17 +139,17 @@ button:active {
   border: 3px solid #526176;
 }
 
-.red.active {
+.light.red.active {
   background: #ff3030;
   box-shadow: 0 0 20px #ff3030;
 }
 
-.yellow.active {
+.light.yellow.active {
   background: #ffc928;
   box-shadow: 0 0 20px #ffc928;
 }
 
-.green.active {
+.light.green.active {
   background: #20d879;
   box-shadow: 0 0 20px #20d879;
 }
@@ -168,6 +170,11 @@ button:active {
   font-size: 12px;
   margin-top: 18px;
   text-align: center;
+}
+
+.status {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
 }
 
 @media(max-width: 500px) {
@@ -193,6 +200,7 @@ button:active {
   </div>
 </header>
 
+<!-- CAMERA PANEL -->
 <section class="panel">
   <h2>📷 Live Camera</h2>
 
@@ -220,6 +228,7 @@ button:active {
   </div>
 </section>
 
+<!-- TRAFFIC LIGHT PANEL -->
 <section class="panel">
   <h2>🚦 Traffic Light Control</h2>
 
@@ -233,15 +242,15 @@ button:active {
     Current signal: RED
   </p>
 
-  <button class="start" onclick="setTraffic('red')">
+  <button class="red" onclick="setTraffic('red')">
     RED
   </button>
 
-  <button class="simulate" onclick="setTraffic('yellow')">
+  <button class="yellow" onclick="setTraffic('yellow')">
     YELLOW
   </button>
 
-  <button class="switch" onclick="setTraffic('green')">
+  <button class="green" onclick="setTraffic('green')">
     GREEN
   </button>
 
@@ -250,6 +259,7 @@ button:active {
   </button>
 </section>
 
+<!-- AI SIMULATION PANEL -->
 <section class="panel">
   <h2>🤖 AI Detection Simulation</h2>
 
@@ -262,6 +272,7 @@ button:active {
   </button>
 </section>
 
+<!-- SYSTEM LOG -->
 <section class="panel">
   <h2>📋 System Log</h2>
   <div class="log" id="systemLog">
@@ -303,7 +314,7 @@ async function startCamera() {
   if (!navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia) {
     document.getElementById("cameraStatus").textContent =
-      "Camera is not supported. Open the website using HTTPS Safari.";
+      "Camera is not supported. Open this website using HTTPS Safari.";
     return;
   }
 
@@ -322,7 +333,6 @@ async function startCamera() {
 
     video.srcObject = cameraStream;
     video.hidden = false;
-
     document.getElementById("cameraPlaceholder").hidden = true;
 
     await video.play();
@@ -375,7 +385,7 @@ async function switchCamera() {
         },
         audio: false
       });
-    } catch (firstError) {
+    } catch (error) {
       newStream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: nextFacing }
@@ -389,7 +399,6 @@ async function switchCamera() {
 
     video.srcObject = newStream;
     video.hidden = false;
-
     document.getElementById("cameraPlaceholder").hidden = true;
 
     await video.play();
